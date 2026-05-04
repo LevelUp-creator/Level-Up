@@ -1,0 +1,18 @@
+{
+  "name": "Level Up",
+  "short_name": "Level Up",
+  "description": "Your personal growth tracker - goals, money, AI check-ins",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#7c3aed",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

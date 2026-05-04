@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Level Up">
+<title>Level Up</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c28;
+  --border: rgba(124,58,237,0.18);
+  --purple: #7c3aed;
+  --purple-light: #a78bfa;
+  --purple-dim: rgba(124,58,237,0.12);
+  --green: #10b981;
+  --green-dim: rgba(16,185,129,0.12);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --text: #f0eeff;
+  --text2: #8b85a8;
+  --text3: #4a4660;
+  --radius: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: none;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+.header {
+  padding: calc(var(--safe-top) + 16px) 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  border-bottom: 0.5px solid var(--border);
+  flex-shrink: 0;
+}
+.header-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--purple-light); letter-spacing: -0.5px; }
+.header-streak { font-size: 12px; color: var(--text2); background: var(--purple-dim); padding: 4px 10px; border-radius: 20px; }
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px calc(var(--safe-bottom) + 80px);
+}
+
+.nav {
+  display: flex;
+  padding: 8px 16px calc(var(--safe-bottom) + 8px);
+  background: var(--surface);
+  border-top: 0.5px solid var(--border);
+  gap: 4px;
+  flex-shrink: 0;
+}
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+.nav-btn.active { background: var(--purple-dim); }
+.nav-icon { font-size: 20px; }
+.nav-label { font-size: 10px; color: var(--text2); font-family: 'DM Sans', sans-serif; }
+.nav-btn.active .nav-label { color: var(--purple-light); }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+.card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+
+.metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.metric { background: var(--surface2); border-radius: 12px; padding: 12px 10px; }
+.metric-label { font-size: 10px; color: var(--text2); margin-bottom: 4px; }
+.metric-value { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); }
+
+.xp-bar-wrap { height: 6px; background: var(--surface2); border-radius: 3px; margin: 8px 0 4px; overflow: hidden; }
+.xp-bar { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--purple), var(--purple-light)); transition: width 0.6s cubic-bezier(.34,1.56,.64,1); }
+.xp-label { font-size: 12px; color: var(--text2); }
+.xp-score { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: var(--purple-light); }
+.level-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--purple-dim); border: 0.5px solid var(--purple); color: var(--purple-light); font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 20px; margin-top: 8px; }
+
+.goal-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 0.5px solid var(--border);
+}
+.goal-item:last-child { border-bottom: none; }
+.goal-check {
+  width: 22px; height: 22px; border-radius: 7px;
+  border: 1.5px solid var(--text3);
+  flex-shrink: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; margin-top: 1px;
+}
+.goal-check.done { background: var(--green); border-color: var(--green); }
+.goal-check.done::after { content: ''; width: 5px; height: 9px; border: 2px solid #fff; border-top: none; border-left: none; transform: rotate(45deg) translateY(-1px); display: block; }
+.goal-body { flex: 1; min-width: 0; }
+.goal-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.goal-name.done { text-decoration: line-through; color: var(--text3); }
+.goal-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.cat-pill { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+.time-pill { font-size: 10px; color: var(--text2); }
+.goal-btns { display: flex; gap: 5px; margin-top: 6px; }
+.mini-btn { font-size: 11px; padding: 3px 9px; border-radius: 8px; border: 0.5px solid var(--border); background: none; color: var(--text2); cursor: pointer; }
+.mini-btn.ai { background: var(--purple-dim); color: var(--purple-light); border-color: var(--purple); }
+.mini-btn:active { opacity: 0.7; }
+
+.form-group { margin-bottom: 10px; }
+.form-label { font-size: 11px; color: var(--text2); margin-bottom: 5px; display: block; }
+input[type=text], input[type=number], input[type=time], select, textarea {
+  width: 100%; padding: 11px 13px;
+  background: var(--surface2); border: 0.5px solid var(--border);
+  border-radius: 10px; color: var(--text); font-size: 14px;
+  font-family: 'DM Sans', sans-serif; outline: none;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--purple); }
+select option { background: var(--surface2); }
+textarea { min-height: 70px; resize: none; }
+
+.primary-btn {
+  width: 100%; padding: 13px;
+  background: var(--purple); color: #fff;
+  border: none; border-radius: 12px;
+  font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s;
+  margin-top: 4px;
+}
+.primary-btn:active { opacity: 0.8; }
+
+.chat-area {
+  background: var(--surface2); border-radius: 12px;
+  padding: 12px; min-height: 90px; margin-bottom: 10px;
+  max-height: 200px; overflow-y: auto;
+}
+.msg { font-size: 13px; line-height: 1.6; margin-bottom: 8px; }
+.msg.ai { color: var(--purple-light); }
+.msg.user { color: var(--text2); font-style: italic; }
+.msg.system { color: var(--green); font-size: 12px; }
+.chat-row { display: flex; gap: 8px; }
+.chat-row input { flex: 1; }
+.send-btn { padding: 11px 16px; background: var(--purple); color: #fff; border: none; border-radius: 10px; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+
+.money-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+.money-row:last-child { border-bottom: none; }
+.money-desc { font-size: 13px; color: var(--text); }
+.money-date { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.money-pos { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--green); }
+.money-neg { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--red); }
+.money-save { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--purple-light); }
+
+.reminder-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+.reminder-item:last-child { border-bottom: none; }
+.reminder-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--purple); flex-shrink: 0; }
+.reminder-name { font-size: 13px; color: var(--text); }
+.reminder-time { font-size: 12px; color: var(--purple-light); font-weight: 500; margin-top: 2px; }
+
+.notif-btn { width: 100%; padding: 12px; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 12px; color: var(--text); font-size: 14px; cursor: pointer; margin-bottom: 10px; font-family: 'DM Sans', sans-serif; }
+.notif-status { font-size: 12px; color: var(--text2); text-align: center; padding: 6px; }
+
+.empty { font-size: 13px; color: var(--text3); padding: 8px 0; text-align: center; }
+
+.ai-insight { font-size: 13px; color: var(--text); line-height: 1.7; }
+.loading { font-size: 12px; color: var(--text2); font-style: italic; }
+
+.inline-row { display: flex; gap: 8px; }
+.inline-row > * { flex: 1; }
+
+.confetti-msg {
+  background: var(--green-dim); border: 0.5px solid var(--green);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; color: var(--green);
+  margin-bottom: 10px; display: none;
+}
+.confetti-msg.show { display: block; }
+
+.week-strip { display: flex; gap: 4px; margin-top: 8px; }
+.week-day { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; background: var(--surface2); border: 0.5px solid var(--border); font-size: 11px; color: var(--text3); cursor: pointer; transition: all 0.15s; }
+.week-day.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+.section-divider { height: 0.5px; background: var(--border); margin: 12px 0; }
+
+.timer-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.timer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
+.timer-unit { background: var(--surface2); border-radius: 10px; padding: 10px 4px; text-align: center; }
+.timer-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--purple-light); }
+.timer-unit-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+.timer-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.timer-deadline { font-size: 11px; color: var(--text2); }
+.timer-ring-wrap { display: flex; align-items: center; justify-content: center; margin: 8px 0; }
+.timer-progress-wrap { height: 4px; background: var(--surface2); border-radius: 2px; margin: 6px 0 2px; overflow: hidden; }
+.timer-progress { height: 4px; border-radius: 2px; background: var(--purple); transition: width 0.4s; }
+.timer-pct { font-size: 11px; color: var(--text2); text-align: right; }
+.timer-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.timer-actions { display: flex; gap: 6px; margin-top: 4px; }
+.timer-edit { font-size: 11px; color: var(--text2); background: none; border: 0.5px solid var(--border); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+.timer-edit:active { opacity: 0.7; }
+.timer-del { font-size: 11px; color: var(--red); background: none; border: 0.5px solid rgba(239,68,68,0.2); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+.add-timer-form { margin-top: 10px; }
+.urgent { color: var(--amber) !important; }
+.overdue { color: var(--red) !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-title">Level Up</div>
+    <div class="header-streak" id="streak-badge">0 day streak</div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="screen active" id="screen-home">
+      <div id="confetti-msg" class="confetti-msg"></div>
+
+      <div class="timer-card" id="timers-section">
+        <div class="card-title" style="margin-bottom:8px;">Countdown timers</div>
+        <div id="timers-list"></div>
+        <div id="add-timer-toggle" style="margin-top:8px;">
+          <button class="notif-btn" onclick="toggleAddTimer()" id="add-timer-btn" style="margin-bottom:0;">+ Add countdown</button>
+        </div>
+        <div class="add-timer-form" id="add-timer-form" style="display:none;">
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label">What are you counting down to?</label>
+            <input type="text" id="t-name" placeholder="e.g. 100 day challenge, Exam, Summer body...">
+          </div>
+          <div class="inline-row" style="margin-bottom:8px;">
+            <div>
+              <label class="form-label">Target date</label>
+              <input type="date" id="t-date">
+            </div>
+            <div>
+              <label class="form-label">Or days from now</label>
+              <input type="number" id="t-days" placeholder="e.g. 100" min="1" max="3650">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="primary-btn" onclick="addTimer()" style="flex:1;">Start countdown</button>
+            <button class="notif-btn" onclick="toggleAddTimer()" style="flex:0 0 auto;padding:0 16px;">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">Done</div><div class="metric-value" id="d-done">0</div></div>
+        <div class="metric"><div class="metric-label">Goals</div><div class="metric-value" id="d-total">0</div></div>
+        <div class="metric"><div class="metric-label">Net $</div><div class="metric-value" id="d-net">$0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Transformation level</div>
+        <div class="xp-score" id="xp-score">0%</div>
+        <div class="xp-bar-wrap"><div class="xp-bar" id="xp-bar" style="width:0%"></div></div>
+        <div class="xp-label" id="xp-label">Complete goals to level up</div>
+        <div id="level-badge-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">AI check-in</div>
+        <div class="chat-area" id="checkin-chat"><div class="msg ai">Hey! Add your first goal and I'll start checking in with you every day. What are you working towards?</div></div>
+        <div class="chat-row">
+          <input type="text" id="checkin-input" placeholder="Tell me anything...">
+          <button class="send-btn" onclick="sendCheckin()">&#10148;</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Today's goals</div>
+        <div id="dash-goals"></div>
+      </div>
+    </div>
+
+    <!-- GOALS -->
+    <div class="screen" id="screen-goals">
+      <div class="card">
+        <div class="card-title">Add goal</div>
+        <div class="form-group">
+          <label class="form-label">Goal name</label>
+          <input type="text" id="g-name" placeholder="e.g. Read 20 pages, Workout, Save $50...">
+        </div>
+        <div class="inline-row" style="margin-bottom:10px;">
+          <div>
+            <label class="form-label">Category</label>
+            <select id="g-cat">
+              <option value="health">Health</option>
+              <option value="money">Money</option>
+              <option value="career">Career</option>
+              <option value="mindset">Mindset</option>
+              <option value="social">Social</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Remind at</label>
+            <input type="time" id="g-time" value="09:00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes (optional)</label>
+          <textarea id="g-notes" placeholder="Any details, e.g. which book, which workout..."></textarea>
+        </div>
+        <button class="primary-btn" onclick="addGoal()">Add Goal</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">This week's goals</div>
+        <div id="goals-list"><div class="empty">No goals yet. Add one above!</div></div>
+      </div>
+    </div>
+
+    <!-- MONEY -->
+    <div class="screen" id="screen-money">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">Income</div><div class="metric-value" id="m-income">$0</div></div>
+        <div class="metric"><div class="metric-label">Spent</div><div class="metric-value" id="m-spent">$0</div></div>
+        <div class="metric"><div class="metric-label">Saved</div><div class="metric-value" id="m-saved">$0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Log money</div>
+        <div class="form-group">
+          <input type="text" id="m-desc" placeholder="Description (e.g. Freelance job, Coffee...)">
+        </div>
+        <div class="inline-row" style="margin-bottom:10px;">
+          <input type="number" id="m-amount" placeholder="Amount $">
+          <select id="m-type">
+            <option value="income">Earned</option>
+            <option value="expense">Spent</option>
+            <option value="saved">Saved</option>
+          </select>
+        </div>
+        <button class="primary-btn" onclick="addMoney()">Log Transaction</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">AI money insight</div>
+        <button class="notif-btn" onclick="getMoneyInsight()">Analyze my finances ↗</button>
+        <div id="money-insight"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">History</div>
+        <div id="money-list"><div class="empty">No transactions yet.</div></div>
+      </div>
+    </div>
+
+    <!-- REMINDERS -->
+    <div class="screen" id="screen-remind">
+      <div class="card">
+        <div class="card-title">Notifications</div>
+        <button class="notif-btn" onclick="enableNotifs()" id="notif-btn">Enable notifications</button>
+        <div class="notif-status" id="notif-status"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Scheduled reminders</div>
+        <div id="reminder-list"><div class="empty">Add goals with times to see reminders here.</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Weekly streak</div>
+        <div class="xp-label">Days you completed at least one goal</div>
+        <div class="week-strip" id="week-strip">
+          <div class="week-day" onclick="toggleWeekDay(this)">M</div>
+          <div class="week-day" onclick="toggleWeekDay(this)">T</div>
+          <div class="week-day" onclick="toggleWeekDay(this)">W</div>
+          <div class="week-day" onclick="toggleWeekDay(this)">T</div>
+          <div class="week-day" onclick="toggleWeekDay(this)">F</div>
+          <div class="week-day" onclick="toggleWeekDay(this)">S</div>
+          <div class="week-day" onclick="toggleWeekDay(this)">S</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI COACH -->
+    <div class="screen" id="screen-ai">
+      <div class="card">
+        <div class="card-title">AI life coach</div>
+        <div class="chat-area" id="coach-chat" style="max-height:340px;">
+          <div class="msg ai">I'm your AI coach. Ask me anything — about your goals, how to stay consistent, what book to read, how to make more money, anything. I'm here.</div>
+        </div>
+        <div class="chat-row" style="margin-top:8px;">
+          <input type="text" id="coach-input" placeholder="Ask your coach..." onkeydown="if(event.key==='Enter')sendCoach()">
+          <button class="send-btn" onclick="sendCoach()">&#10148;</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick prompts</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="notif-btn" onclick="quickPrompt('What habits should I build as a 20-year-old to become successful?')">What habits should I build at 20? ↗</button>
+          <button class="notif-btn" onclick="quickPrompt('Review my goals and tell me what I should focus on most this week.')">Review my goals for this week ↗</button>
+          <button class="notif-btn" onclick="quickPrompt('Give me a motivational message to keep going even when I feel lazy.')">Motivate me right now ↗</button>
+          <button class="notif-btn" onclick="quickPrompt('What books should I read to level up my mindset and money?')">Best books to read? ↗</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchTab('home', this)">
+      <span class="nav-icon">&#9650;</span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('goals', this)">
+      <span class="nav-icon">&#9744;</span>
+      <span class="nav-label">Goals</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('money', this)">
+      <span class="nav-icon">&#36;</span>
+      <span class="nav-label">Money</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('remind', this)">
+      <span class="nav-icon">&#9881;</span>
+      <span class="nav-label">Remind</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('ai', this)">
+      <span class="nav-icon">&#9670;</span>
+      <span class="nav-label">Coach</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+
+let goals = JSON.parse(localStorage.getItem('lu_goals') || '[]');
+let transactions = JSON.parse(localStorage.getItem('lu_tx') || '[]');
+let streakDays = JSON.parse(localStorage.getItem('lu_streak') || '[]');
+let checkinHistory = JSON.parse(localStorage.getItem('lu_checkin') || '[]');
+let coachHistory = JSON.parse(localStorage.getItem('lu_coach') || '[]');
+
+const catStyle = {
+  health: {bg:'rgba(16,185,129,0.12)',color:'#10b981'},
+  money: {bg:'rgba(245,158,11,0.12)',color:'#f59e0b'},
+  career: {bg:'rgba(124,58,237,0.12)',color:'#a78bfa'},
+  mindset: {bg:'rgba(59,130,246,0.12)',color:'#60a5fa'},
+  social: {bg:'rgba(236,72,153,0.12)',color:'#f472b6'}
+};
+
+function save() {
+  localStorage.setItem('lu_goals', JSON.stringify(goals));
+  localStorage.setItem('lu_tx', JSON.stringify(transactions));
+  localStorage.setItem('lu_streak', JSON.stringify(streakDays));
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'home') refreshDash();
+  if (name === 'money') renderMoney();
+  if (name === 'remind') renderReminders();
+}
+
+function addGoal() {
+  const name = document.getElementById('g-name').value.trim();
+  if (!name) return;
+  const goal = {
+    id: Date.now(),
+    name,
+    cat: document.getElementById('g-cat').value,
+    time: document.getElementById('g-time').value,
+    notes: document.getElementById('g-notes').value.trim(),
+    done: false,
+    created: new Date().toISOString()
+  };
+  goals.push(goal);
+  document.getElementById('g-name').value = '';
+  document.getElementById('g-notes').value = '';
+  save();
+  renderGoalsList();
+  refreshDash();
+  scheduleGoalCheckin(goal);
+}
+
+function renderGoalsList() {
+  const el = document.getElementById('goals-list');
+  if (!goals.length) { el.innerHTML = '<div class="empty">No goals yet. Add one above!</div>'; return; }
+  el.innerHTML = goals.map(g => goalHTML(g, true)).join('');
+}
+
+function goalHTML(g, showDelete) {
+  const cs = catStyle[g.cat] || catStyle.career;
+  return `<div class="goal-item">
+    <div class="goal-check ${g.done ? 'done' : ''}" onclick="toggleGoal(${g.id})"></div>
+    <div class="goal-body">
+      <div class="goal-name ${g.done ? 'done' : ''}">${g.name}</div>
+      <div class="goal-meta">
+        <span class="cat-pill" style="background:${cs.bg};color:${cs.color}">${g.cat}</span>
+        <span class="time-pill">${g.time}</span>
+      </div>
+      <div class="goal-btns">
+        <button class="mini-btn ai" onclick="askAboutGoal(${g.id})">Ask AI ↗</button>
+        ${showDelete ? `<button class="mini-btn" onclick="deleteGoal(${g.id})">Remove</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleGoal(id) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  g.done = !g.done;
+  save();
+  renderGoalsList();
+  refreshDash();
+  if (g.done) celebrateGoal(g);
+}
+
+function deleteGoal(id) {
+  goals = goals.filter(x => x.id !== id);
+  save();
+  renderGoalsList();
+  refreshDash();
+  renderReminders();
+}
+
+function celebrateGoal(g) {
+  const done = goals.filter(x => x.done).length;
+  const total = goals.length;
+  const pct = Math.round((done / total) * 100);
+  const msgs = [
+    `You crushed "${g.name}"! ${pct}% of your goals done this week. You're becoming a different person.`,
+    `"${g.name}" — done! That's ${pct}% complete. Keep this momentum.`,
+    `Goal completed! ${done} of ${total} done. The version of you 6 months from now is watching — and proud.`
+  ];
+  const el = document.getElementById('confetti-msg');
+  el.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+function refreshDash() {
+  const done = goals.filter(x => x.done).length;
+  const total = goals.length;
+  document.getElementById('d-done').textContent = done;
+  document.getElementById('d-total').textContent = total;
+
+  const net = calcNet();
+  document.getElementById('d-net').textContent = '$' + Math.abs(net).toLocaleString();
+
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('xp-score').textContent = pct + '%';
+  document.getElementById('xp-bar').style.width = pct + '%';
+
+  const levels = [
+    [0, 'Just starting — the journey begins'],
+    [20, 'Building momentum — stay consistent'],
+    [40, 'Getting real — habits are forming'],
+    [60, 'Halfway there — the grind is working'],
+    [80, 'Almost transformed — push harder'],
+    [100, 'New version unlocked — level complete']
+  ];
+  const badges = ['Starter', 'Builder', 'Grinder', 'Warrior', 'Champion', 'Legend'];
+  let lvl = 0;
+  for (let i = 0; i < levels.length; i++) { if (pct >= levels[i][0]) lvl = i; }
+  document.getElementById('xp-label').textContent = levels[lvl][1];
+  document.getElementById('level-badge-wrap').innerHTML = `<div class="level-badge">${badges[lvl]}</div>`;
+
+  const dashGoals = document.getElementById('dash-goals');
+  if (!goals.length) { dashGoals.innerHTML = '<div class="empty">Add goals in the Goals tab</div>'; }
+  else { dashGoals.innerHTML = goals.slice(0, 5).map(g => goalHTML(g, false)).join(''); }
+
+  const streak = streakDays.length;
+  document.getElementById('streak-badge').textContent = streak + ' day streak';
+}
+
+function calcNet() {
+  return transactions.reduce((sum, t) => {
+    if (t.type === 'income' || t.type === 'saved') return sum + t.amount;
+    return sum - t.amount;
+  }, 0);
+}
+
+function renderMoney() {
+  const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const spent = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const saved = transactions.filter(t => t.type === 'saved').reduce((s, t) => s + t.amount, 0);
+  document.getElementById('m-income').textContent = '$' + income.toLocaleString();
+  document.getElementById('m-spent').textContent = '$' + spent.toLocaleString();
+  document.getElementById('m-saved').textContent = '$' + saved.toLocaleString();
+
+  const el = document.getElementById('money-list');
+  if (!transactions.length) { el.innerHTML = '<div class="empty">No transactions yet.</div>'; return; }
+  el.innerHTML = [...transactions].reverse().map(t => `
+    <div class="money-row">
+      <div><div class="money-desc">${t.desc}</div><div class="money-date">${t.date}</div></div>
+      <div class="${t.type === 'expense' ? 'money-neg' : t.type === 'saved' ? 'money-save' : 'money-pos'}">
+        ${t.type === 'expense' ? '-' : '+'}$${t.amount.toLocaleString()}
+      </div>
+    </div>`).join('');
+}
+
+function addMoney() {
+  const desc = document.getElementById('m-desc').value.trim();
+  const amount = parseFloat(document.getElementById('m-amount').value);
+  if (!desc || !amount || amount <= 0) return;
+  transactions.push({ desc, amount, type: document.getElementById('m-type').value, date: new Date().toLocaleDateString() });
+  document.getElementById('m-desc').value = '';
+  document.getElementById('m-amount').value = '';
+  save();
+  renderMoney();
+  refreshDash();
+}
+
+async function getMoneyInsight() {
+  const el = document.getElementById('money-insight');
+  if (!transactions.length) { el.innerHTML = '<div class="ai-insight">Add some transactions first so I can analyze them.</div>'; return; }
+  el.innerHTML = '<div class="loading">Analyzing your finances...</div>';
+  const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const spent = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const saved = transactions.filter(t => t.type === 'saved').reduce((s, t) => s + t.amount, 0);
+  const prompt = `You are a personal finance coach for a 20-year-old. Here's their financial data:
+Income: $${income}, Spent: $${spent}, Saved: $${saved}
+Transactions: ${JSON.stringify(transactions.slice(-10))}
+Give a 3-4 sentence honest, motivating money insight. Be direct and practical. No fluff.`;
+  const reply = await callClaude(prompt);
+  el.innerHTML = `<div class="ai-insight">${reply}</div>`;
+}
+
+function renderReminders() {
+  const el = document.getElementById('reminder-list');
+  if (!goals.length) { el.innerHTML = '<div class="empty">Add goals with times to see reminders here.</div>'; return; }
+  const sorted = [...goals].sort((a, b) => a.time.localeCompare(b.time));
+  el.innerHTML = sorted.map(g => `
+    <div class="reminder-item">
+      <div class="reminder-dot"></div>
+      <div>
+        <div class="reminder-name">${g.name}</div>
+        <div class="reminder-time">${g.time} daily</div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleWeekDay(el) {
+  el.classList.toggle('active');
+  const active = document.querySelectorAll('.week-day.active').length;
+  streakDays = active;
+  localStorage.setItem('lu_streak', JSON.stringify(active));
+  document.getElementById('streak-badge').textContent = active + ' day streak';
+}
+
+async function enableNotifs() {
+  if (!('Notification' in window)) {
+    document.getElementById('notif-status').textContent = 'Notifications not supported in this browser.';
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    document.getElementById('notif-status').textContent = 'Notifications enabled! You will be reminded at your goal times.';
+    document.getElementById('notif-btn').textContent = 'Notifications enabled';
+    startReminderLoop();
+  } else {
+    document.getElementById('notif-status').textContent = 'Permission denied. Enable in browser settings.';
+  }
+}
+
+function startReminderLoop() {
+  setInterval(() => {
+    const now = new Date();
+    const hhmm = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    goals.forEach(g => {
+      if (g.time === hhmm && !g.done) {
+        new Notification('Level Up', { body: 'Time to: ' + g.name, icon: './icon.svg' });
+      }
+    });
+  }, 60000);
+}
+
+async function scheduleGoalCheckin(goal) {
+  const prompt = `A 20-year-old just added this goal: "${goal.name}" (category: ${goal.cat}). ${goal.notes ? 'Notes: ' + goal.notes : ''}
+Ask them ONE smart, specific follow-up question about this goal to help them think it through. Be casual and direct. Max 2 sentences.`;
+  const reply = await callClaude(prompt);
+  appendCheckinMsg(reply, 'ai');
+}
+
+async function askAboutGoal(id) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  switchTab('home', document.querySelector('.nav-btn'));
+  const prompt = `Goal: "${g.name}" (${g.cat}). Notes: "${g.notes || 'none'}". Done: ${g.done}.
+Ask the user one specific, helpful question about this goal to help them reflect or take action. Be direct. Max 2 sentences.`;
+  const reply = await callClaude(prompt);
+  appendCheckinMsg(`About "${g.name}": ${reply}`, 'ai');
+  document.querySelector('.nav-btn').classList.add('active');
+}
+
+async function sendCheckin() {
+  const input = document.getElementById('checkin-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  appendCheckinMsg(text, 'user');
+  checkinHistory.push({ role: 'user', content: text });
+
+  const goalsSummary = goals.length ? goals.map(g => `${g.name} (${g.done ? 'done' : 'pending'})`).join(', ') : 'no goals yet';
+  const systemPrompt = `You are a motivating daily check-in coach for a 20-year-old man working on self-improvement. Their goals this week: ${goalsSummary}. Be real, direct, encouraging. Keep replies to 2-3 sentences max. No fluff.`;
+
+  const reply = await callClaudeChat(systemPrompt, checkinHistory.slice(-10));
+  checkinHistory.push({ role: 'assistant', content: reply });
+  localStorage.setItem('lu_checkin', JSON.stringify(checkinHistory.slice(-20)));
+  appendCheckinMsg(reply, 'ai');
+}
+
+function appendCheckinMsg(text, role) {
+  const box = document.getElementById('checkin-chat');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendCoach() {
+  const input = document.getElementById('coach-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  appendCoachMsg(text, 'user');
+  coachHistory.push({ role: 'user', content: text });
+
+  const goalsSummary = goals.length ? goals.map(g => `${g.name} (${g.cat}, ${g.done ? 'done' : 'pending'})`).join(', ') : 'no goals yet';
+  const net = calcNet();
+  const systemPrompt = `You are a life coach for a 20-year-old man focused on health, money, and career. His current goals: ${goalsSummary}. Net money: $${net}. Give real, direct, actionable advice. Keep it concise but complete. Be like a wise older brother.`;
+
+  const reply = await callClaudeChat(systemPrompt, coachHistory.slice(-10));
+  coachHistory.push({ role: 'assistant', content: reply });
+  localStorage.setItem('lu_coach', JSON.stringify(coachHistory.slice(-20)));
+  appendCoachMsg(reply, 'ai');
+}
+
+function quickPrompt(text) {
+  document.getElementById('coach-input').value = text;
+  sendCoach();
+}
+
+function appendCoachMsg(text, role) {
+  const box = document.getElementById('coach-chat');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function callClaude(userPrompt) {
+  try {
+    const res = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+    const data = await res.json();
+    return data.content?.[0]?.text || 'Could not get a response. Try again.';
+  } catch (e) {
+    return 'AI is offline right now. Check your connection.';
+  }
+}
+
+async function callClaudeChat(system, messages) {
+  try {
+    const res = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system,
+        messages
+      })
+    });
+    const data = await res.json();
+    return data.content?.[0]?.text || 'Could not get a response.';
+  } catch (e) {
+    return 'AI offline. Check connection.';
+  }
+}
+
+let timers = JSON.parse(localStorage.getItem('lu_timers') || '[]');
+
+function saveTimers() { localStorage.setItem('lu_timers', JSON.stringify(timers)); }
+
+function toggleAddTimer() {
+  const f = document.getElementById('add-timer-form');
+  const b = document.getElementById('add-timer-btn');
+  const show = f.style.display === 'none';
+  f.style.display = show ? 'block' : 'none';
+  b.style.display = show ? 'none' : 'block';
+  if (show) {
+    const def = new Date(); def.setDate(def.getDate() + 100);
+    document.getElementById('t-date').value = def.toISOString().split('T')[0];
+  }
+}
+
+function addTimer() {
+  const name = document.getElementById('t-name').value.trim() || '100 Day Challenge';
+  const daysInput = parseInt(document.getElementById('t-days').value);
+  let dateStr = document.getElementById('t-date').value;
+  if (daysInput > 0) {
+    const d = new Date(); d.setDate(d.getDate() + daysInput);
+    dateStr = d.toISOString().split('T')[0];
+  }
+  if (!dateStr) return;
+  timers.push({ id: Date.now(), name, target: dateStr, created: new Date().toISOString().split('T')[0] });
+  saveTimers();
+  document.getElementById('t-name').value = '';
+  document.getElementById('t-days').value = '';
+  toggleAddTimer();
+  renderTimers();
+}
+
+function deleteTimer(id) {
+  timers = timers.filter(t => t.id !== id);
+  saveTimers();
+  renderTimers();
+}
+
+function renderTimers() {
+  const el = document.getElementById('timers-list');
+  if (!timers.length) { el.innerHTML = '<div class="empty" style="margin-bottom:8px;">No countdowns yet.</div>'; return; }
+  const now = new Date(); now.setHours(0,0,0,0);
+  el.innerHTML = timers.map(t => {
+    const target = new Date(t.target); target.setHours(0,0,0,0);
+    const start = new Date(t.created); start.setHours(0,0,0,0);
+    const totalMs = target - start;
+    const leftMs = target - now;
+    const daysLeft = Math.ceil(leftMs / 86400000);
+    const totalDays = Math.ceil(totalMs / 86400000) || 1;
+    const elapsed = totalDays - Math.max(daysLeft, 0);
+    const pct = Math.min(100, Math.max(0, Math.round((elapsed / totalDays) * 100)));
+
+    let urgentClass = '';
+    let statusText = '';
+    if (daysLeft < 0) { urgentClass = 'overdue'; statusText = 'Overdue by ' + Math.abs(daysLeft) + ' days'; }
+    else if (daysLeft === 0) { urgentClass = 'urgent'; statusText = 'Today is the day!'; }
+    else if (daysLeft <= 7) { urgentClass = 'urgent'; statusText = 'Almost there!'; }
+    else { statusText = target.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); }
+
+    const hrs = Math.floor((leftMs % 86400000) / 3600000);
+    const mins = Math.floor((leftMs % 3600000) / 60000);
+    const secs = Math.floor((leftMs % 60000) / 1000);
+
+    return `<div style="padding:10px 0;border-bottom:0.5px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div>
+          <div class="timer-name">${t.name}</div>
+          <div class="timer-deadline ${urgentClass}">${statusText}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:${daysLeft < 0 ? 'var(--red)' : daysLeft <= 7 ? 'var(--amber)' : 'var(--purple-light)'};" id="days-${t.id}">${Math.max(0,daysLeft)}</div>
+          <div style="font-size:10px;color:var(--text3);">days left</div>
+        </div>
+      </div>
+      <div class="timer-grid" style="margin:8px 0 6px;">
+        <div class="timer-unit"><div class="timer-num ${urgentClass}" id="h-${t.id}">${String(Math.max(0,hrs)).padStart(2,'0')}</div><div class="timer-unit-label">hrs</div></div>
+        <div class="timer-unit"><div class="timer-num ${urgentClass}" id="m-${t.id}">${String(Math.max(0,mins)).padStart(2,'0')}</div><div class="timer-unit-label">min</div></div>
+        <div class="timer-unit"><div class="timer-num ${urgentClass}" id="s-${t.id}">${String(Math.max(0,secs)).padStart(2,'0')}</div><div class="timer-unit-label">sec</div></div>
+        <div class="timer-unit"><div class="timer-num" style="color:var(--green);">${pct}%</div><div class="timer-unit-label">done</div></div>
+      </div>
+      <div class="timer-progress-wrap"><div class="timer-progress" style="width:${pct}%;background:${daysLeft<=7?'var(--amber)':'var(--purple)'};"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+        <div style="font-size:10px;color:var(--text3);">${elapsed} of ${totalDays} days elapsed</div>
+        <button class="timer-del" onclick="deleteTimer(${t.id})">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  startLiveCountdowns();
+}
+
+function startLiveCountdowns() {
+  if (window._timerInterval) clearInterval(window._timerInterval);
+  window._timerInterval = setInterval(() => {
+    const now = new Date();
+    timers.forEach(t => {
+      const target = new Date(t.target); target.setHours(23,59,59,999);
+      const leftMs = target - now;
+      if (leftMs < 0) return;
+      const hrs = Math.floor((leftMs % 86400000) / 3600000);
+      const mins = Math.floor((leftMs % 3600000) / 60000);
+      const secs = Math.floor((leftMs % 60000) / 1000);
+      const hEl = document.getElementById('h-'+t.id);
+      const mEl = document.getElementById('m-'+t.id);
+      const sEl = document.getElementById('s-'+t.id);
+      if (hEl) hEl.textContent = String(hrs).padStart(2,'0');
+      if (mEl) mEl.textContent = String(mins).padStart(2,'0');
+      if (sEl) sEl.textContent = String(secs).padStart(2,'0');
+    });
+  }, 1000);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+renderGoalsList();
+renderMoney();
+renderReminders();
+renderTimers();
+refreshDash();
+
+const savedStreak = JSON.parse(localStorage.getItem('lu_streak') || '0');
+if (typeof savedStreak === 'number' && savedStreak > 0) {
+  const days = document.querySelectorAll('.week-day');
+  for (let i = 0; i < Math.min(savedStreak, 7); i++) days[i].classList.add('active');
+}
+</script>
+</body>
+</html>
